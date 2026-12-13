@@ -187,12 +187,18 @@ async function refresh(silent=false) {
   }
 }
 $("saveSettings").onclick=()=>{
-  const url=$("url").value.trim();
-  if(url && !validUrl(url)){$("settingsInfo").textContent="URL harus berupa URL Web App Google Apps Script yang berakhiran /exec.";return;}
+  const inputUrl=$("url").value.trim();
+  if(inputUrl && !validUrl(inputUrl)){$("settingsInfo").textContent="URL harus berupa URL Web App Google Apps Script yang berakhiran /exec.";return;}
+  // Kolom URL kosong tidak menghapus URL yang sudah tersimpan.
+  const url=inputUrl || S.cfg.url;
   S.cfg={url,key:$("key").value.trim(),device:$("device").value.trim()||"HP-GUDANG"};
-  save();$("settingsInfo").textContent="Pengaturan tersimpan.";
-  if(validUrl(url)){refresh(false);status("warn","URL tersimpan. Perbarui data sebelum scan.");}
+  save();
+  $("url").value=S.cfg.url;
+  $("settingsInfo").textContent="Pengaturan tersimpan.";
+  closeModal("settingsModal");
+  if(validUrl(S.cfg.url)){status("warn","URL tersimpan. Tekan KAMERA OFF untuk mulai scan.");refresh(false);}
   else {status("warn","URL belum diisi. Kamera tetap bisa dipakai, tetapi sinkronisasi belum tersedia.");}
+  render();
 };
 $("testConnection").onclick=async()=>{
   const url=$("url").value.trim();
