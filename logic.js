@@ -210,29 +210,74 @@ $("testConnection").onclick=async()=>{
 };
 
 async function startCamera() {
-  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){notify("KAMERA BUTUH HTTPS ATAU IZIN BROWSER","err");status("err","AKSES KAMERA TIDAK TERSEDIA","","Buka aplikasi melalui HTTPS dan izinkan kamera.");return;}
-  if(typeof Html5Qrcode==="undefined"){notify("LIBRARY KAMERA BELUM TERSEDIA. SAMBUNGKAN INTERNET LALU MUAT ULANG.","err");status("err","LIBRARY KAMERA BELUM TERMUAT","","Pastikan internet aktif lalu muat ulang aplikasi.");return;}
-  if(cameraOn||busy)return;busy=true;$("btnCamera").disabled=true;
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+    notify("KAMERA BUTUH HTTPS ATAU IZIN BROWSER","err");
+    status("err","AKSES KAMERA TIDAK TERSEDIA","","Buka aplikasi melalui HTTPS dan izinkan kamera.");
+    return;
+  }
+  if(typeof Html5Qrcode==="undefined"){
+    notify("LIBRARY KAMERA BELUM TERSEDIA","err");
+    status("err","LIBRARY KAMERA BELUM TERMUAT","","Periksa internet lalu muat ulang aplikasi.");
+    return;
+  }
+  if(cameraOn||busy)return;
+  busy=true;$("btnCamera").disabled=true;
+  $("overlay").hidden=false;
+  $("overlay").firstChild.textContent="MENYIAPKAN KAMERA";
+  $("overlayHint").textContent="Meminta akses dan mencari webcam...";
   try {
+    // Minta izin dahulu agar Chrome membuka label perangkat kamera.
+    let devices=[];
+    const permissionStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    permissionStream.getTracks().forEach(t=>t.stop());
+    devices=await Html5Qrcode.getCameras();
+    if(!devices || !devices.length) throw new Error("Chrome tidak menemukan perangkat kamera (videoinput).");
+
+    // Laptop umumnya hanya punya satu webcam. HP diprioritaskan kamera belakang.
+    const preferred=devices.find(d=>/back|rear|environment|belakang/i.test(d.label||"")) || devices[0];
     qr=qr||new Html5Qrcode("reader",{formatsToSupport:[
       Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,
       Html5QrcodeSupportedFormats.CODE_93,Html5QrcodeSupportedFormats.QR_CODE
     ],verbose:false});
-    const width=Math.min(window.innerWidth-40,360);
-    await qr.start({facingMode:"environment"},{fps:12,qrbox:{width,height:145},aspectRatio:1.777},
-      decoded=>onScan(decoded),()=>{});
-    cameraOn=true;$("overlay").hidden=true;$("btnCamera").textContent="KAMERA ON";$("btnCamera").className="hbtn green";
-    status("ok","KAMERA AKTIF — MODE KELUAR");
+    const width=Math.max(220,Math.min(window.innerWidth-40,360));
+    const config={fps:12,qrbox:{width,height:145},aspectRatio:1.777,disableFlip:true};
+    try {
+      await qr.start(preferred.id,config,decoded=>onScan(decoded),()=>{});
+    } catch(firstError) {
+      // Fallback bila ID kamera tidak diterima browser/perangkat.
+      const fallbackMode=/back|rear|environment|belakang/i.test(preferred.label||"")?"environment":"user";
+      await qr.start({facingMode:fallbackMode},config,decoded=>onScan(decoded),()=>{});
+    }
+    cameraOn=true;
+    $("overlay").hidden=true;
+    $("btnCamera").textContent="KAMERA ON";$("btnCamera").className="hbtn green";
+    // Paksa elemen video hasil library tampil di area pembaca.
+    document.querySelectorAll("#reader video").forEach(v=>{
+      v.style.setProperty("display","block","important");
+      v.style.setProperty("visibility","visible","important");
+      v.style.setProperty("opacity","1","important");
+      v.style.setProperty("width","100%","important");
+      v.style.setProperty("height","100%","important");
+      v.style.setProperty("object-fit","cover","important");
+      v.setAttribute("playsinline","");
+      v.play().catch(()=>{});
+    });
+    status("ok","KAMERA AKTIF — MODE KELUAR",preferred.label||"Webcam terhubung");
   } catch(e) {
-    const msg=String(e?.message||e||"");
+    const msg=String(e?.message||e||"Gagal membuka kamera");
     const lower=msg.toLowerCase();
-    let help="Periksa izin kamera browser dan pastikan kamera tidak dipakai aplikasi lain.";
-    if(lower.includes("permission")||lower.includes("denied")||lower.includes("notallowed")) help="Klik ikon gembok di alamat browser → Izin situs → Kamera → Izinkan, lalu muat ulang.";
-    else if(lower.includes("notfound")||lower.includes("no camera")) help="Perangkat tidak menemukan kamera. Periksa kamera perangkat.";
+    let help="Tutup aplikasi lain yang memakai webcam, lalu periksa izin kamera Chrome.";
+    if(lower.includes("permission")||lower.includes("denied")||lower.includes("notallowed")) help="Izin kamera ditolak. Izinkan kamera untuk situs SRF di pengaturan Chrome.";
+    else if(lower.includes("notfound")||lower.includes("no camera")||lower.includes("videoinput")) help="Chrome tidak mendeteksi webcam. Periksa kamera di pengaturan perangkat.";
     else if(lower.includes("secure")||lower.includes("https")) help="Buka aplikasi melalui alamat HTTPS.";
-    notify("KAMERA GAGAL: "+(msg||"periksa izin"),"err");status("err","TIDAK DAPAT MEMBUKA KAMERA", "",help+" "+msg);
+    notify("KAMERA GAGAL: "+msg,"err");
+    status("err","TIDAK DAPAT MEMBUKA KAMERA","",help+" "+msg);
+    $("overlay").hidden=false;
+    $("overlay").firstChild.textContent="KAMERA GAGAL";
+    $("overlayHint").textContent=msg;
+  } finally {
+    busy=false;$("btnCamera").disabled=false;$("btnFlash").disabled=!cameraOn;
   }
-  finally{busy=false;$("btnCamera").disabled=false;$("btnFlash").disabled=!cameraOn;}
 }
 async function stopCamera() {
   if(!cameraOn||busy)return;busy=true;
