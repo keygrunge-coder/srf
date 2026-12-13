@@ -191,8 +191,8 @@ $("saveSettings").onclick=()=>{
   if(url && !validUrl(url)){$("settingsInfo").textContent="URL harus berupa URL Web App Google Apps Script yang berakhiran /exec.";return;}
   S.cfg={url,key:$("key").value.trim(),device:$("device").value.trim()||"HP-GUDANG"};
   save();$("settingsInfo").textContent="Pengaturan tersimpan.";
-  if(validUrl(url)){refresh(false);$("btnCamera").disabled=false;$("overlayHint").textContent="Tekan KAMERA ON untuk mulai memindai.";status("warn","URL tersimpan. Perbarui data sebelum scan.");}
-  else {$("btnCamera").disabled=true;status("warn","URL Web App belum diisi.");}
+  if(validUrl(url)){refresh(false);status("warn","URL tersimpan. Perbarui data sebelum scan.");}
+  else {status("warn","URL belum diisi. Kamera tetap bisa dipakai, tetapi sinkronisasi belum tersedia.");}
 };
 $("testConnection").onclick=async()=>{
   const url=$("url").value.trim();
@@ -204,8 +204,8 @@ $("testConnection").onclick=async()=>{
 };
 
 async function startCamera() {
-  if(!validUrl(S.cfg.url)){openModal("settingsModal");notify("ISI URL WEB APP DULU","err");return;}
-  if(typeof Html5Qrcode==="undefined"){notify("LIBRARY KAMERA BELUM TERMUAT. BUKA SAAT ONLINE.","err");return;}
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){notify("KAMERA BUTUH HTTPS ATAU IZIN BROWSER","err");status("err","AKSES KAMERA TIDAK TERSEDIA","","Buka aplikasi melalui HTTPS dan izinkan kamera.");return;}
+  if(typeof Html5Qrcode==="undefined"){notify("LIBRARY KAMERA BELUM TERSEDIA. SAMBUNGKAN INTERNET LALU MUAT ULANG.","err");status("err","LIBRARY KAMERA BELUM TERMUAT","","Pastikan internet aktif lalu muat ulang aplikasi.");return;}
   if(cameraOn||busy)return;busy=true;$("btnCamera").disabled=true;
   try {
     qr=qr||new Html5Qrcode("reader",{formatsToSupport:[
@@ -217,7 +217,15 @@ async function startCamera() {
       decoded=>onScan(decoded),()=>{});
     cameraOn=true;$("overlay").hidden=true;$("btnCamera").textContent="KAMERA ON";$("btnCamera").className="hbtn green";
     status("ok","KAMERA AKTIF — MODE KELUAR");
-  } catch(e) {notify("KAMERA GAGAL: IZINKAN AKSES KAMERA","err");status("err","Tidak dapat membuka kamera","",e.message);}
+  } catch(e) {
+    const msg=String(e?.message||e||"");
+    const lower=msg.toLowerCase();
+    let help="Periksa izin kamera browser dan pastikan kamera tidak dipakai aplikasi lain.";
+    if(lower.includes("permission")||lower.includes("denied")||lower.includes("notallowed")) help="Klik ikon gembok di alamat browser → Izin situs → Kamera → Izinkan, lalu muat ulang.";
+    else if(lower.includes("notfound")||lower.includes("no camera")) help="Perangkat tidak menemukan kamera. Periksa kamera perangkat.";
+    else if(lower.includes("secure")||lower.includes("https")) help="Buka aplikasi melalui alamat HTTPS.";
+    notify("KAMERA GAGAL: "+(msg||"periksa izin"),"err");status("err","TIDAK DAPAT MEMBUKA KAMERA", "",help+" "+msg);
+  }
   finally{busy=false;$("btnCamera").disabled=false;$("btnFlash").disabled=!cameraOn;}
 }
 async function stopCamera() {
@@ -249,7 +257,7 @@ function render() {
   $("qCount").textContent=S.queue.length;$("pCount").textContent=pending.length;$("cCount").textContent=c.batal.length;
   $("pillNet").textContent=navigator.onLine?"ONLINE":"OFFLINE";$("pillNet").className="net"+(navigator.onLine?"":" off");
   $("btnVoice").textContent=S.voice?"SUARA ON":"SUARA OFF";$("btnVoice").className="hbtn "+(S.voice?"green":"");
-  $("btnCamera").disabled=!validUrl(S.cfg.url)&&!cameraOn;
+  $("btnCamera").disabled=false;
   $("queueList").innerHTML=S.queue.length?S.queue.map(x=>itemHtml(x,`<br>Menunggu sync • ${new Date(x.waktu).toLocaleTimeString("id-ID")}`)).join(""):'<div class="empty">Antrean kosong.</div>';
   $("pendingList").innerHTML=pending.length?pending.map(x=>itemHtml(x,"<br>Status: Dicetak")).join(""):'<div class="empty">Tidak ada paket Dicetak yang menunggu scan.</div>';
   $("cancelList").innerHTML=c.batal.length?c.batal.map(x=>itemHtml(x,"<br><b style=\"color:#b91c1c\">BATAL — JANGAN DIKIRIM</b>")).join(""):'<div class="empty">Tidak ada paket batal pada cache.</div>';
@@ -260,8 +268,9 @@ function render() {
 window.addEventListener("online",()=>{render();refresh(true);sync(false);});
 window.addEventListener("offline",render);
 $("url").value=S.cfg.url;$("key").value=S.cfg.key;$("device").value=S.cfg.device;
-if(validUrl(S.cfg.url)){$("btnCamera").disabled=false;$("overlayHint").textContent="Tekan KAMERA OFF untuk mulai memindai.";}
-else openModal("settingsModal");
+$("btnCamera").disabled=false;
+$("overlayHint").textContent=validUrl(S.cfg.url)?"Kamera siap. URL Apps Script digunakan untuk sinkronisasi.":"Kamera bisa digunakan tanpa URL. Isi URL Apps Script di ATUR untuk sinkronisasi.";
+if(!validUrl(S.cfg.url)) openModal("settingsModal");
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("./sw.js").then(()=>{$("swInfo").textContent="Service Worker aktif. File aplikasi dapat disimpan untuk akses offline.";}).catch(e=>{$("swInfo").textContent="Service Worker gagal: "+e.message;});
 }else $("swInfo").textContent="Browser tidak mendukung Service Worker.";
