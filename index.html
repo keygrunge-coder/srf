@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1e293b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<title>SRF • SCANKIRIM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:Arial,Helvetica,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#0f172a}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);color:#fff}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.header{height:52px;flex-shrink:0;background:#1e293b;display:flex;align-items:center;justify-content:space-between;padding:0 9px;gap:6px}
+.header-title{font-size:15px;font-weight:900;white-space:nowrap}
+.net{font-size:9px;padding:4px 7px;border-radius:12px;background:#166534;margin-left:5px}
+.net.off{background:#991b1b}
+.header-actions{display:flex;gap:5px}
+.hbtn{border:0;color:#fff;padding:7px 9px;border-radius:7px;font-size:10px;font-weight:900;background:#475569}
+.hbtn.green{background:#16a34a}.hbtn.red{background:#dc2626}.hbtn:disabled{opacity:.45}
+.stats{height:52px;flex-shrink:0;background:#334155;display:flex;justify-content:space-around;align-items:center;text-align:center}
+.stat{font-size:10px;color:#cbd5e1}.stat strong{display:block;color:#38bdf8;font-size:16px;margin-top:2px}
+.stat.bad strong{color:#f87171}.stat.warn strong{color:#fbbf24}
+.modebar{height:48px;flex-shrink:0;background:#1e293b;display:flex;align-items:center;gap:6px;padding:6px 8px}
+.mode-label{background:#2563eb;border-radius:8px;padding:9px 10px;font-size:10px;font-weight:900;white-space:nowrap}
+.manual{height:35px;flex:1;min-width:0;border:1px solid #475569;border-radius:8px;background:#0f172a;color:#fff;padding:0 10px;font-size:13px;text-transform:uppercase;outline:none}
+.manual::placeholder{color:#64748b;text-transform:none}
+.scanner{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
+#reader{position:absolute;inset:0;width:100%;height:100%}
+#reader video{width:100%!important;height:100%!important;object-fit:cover!important}
+#reader img,#reader__dashboard{display:none!important}
+.overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:#000;color:#94a3b8;font-size:14px;font-weight:800;gap:8px}
+.overlay small{font-size:11px;color:#fbbf24;line-height:1.5;max-width:300px}
+.status{position:absolute;z-index:10;top:12px;left:12px;right:12px;padding:10px 12px;background:rgba(15,23,42,.92);border-left:5px solid #facc15;border-radius:10px;backdrop-filter:blur(6px)}
+.status.ok{border-color:#22c55e}.status.err{border-color:#ef4444}.status.warn{border-color:#facc15}
+.st-text{font-size:13px;font-weight:800}.st-resi{font-size:17px;font-weight:900;margin-top:5px;overflow-wrap:anywhere}
+.st-info{font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4}
+.flash{position:absolute;inset:0;z-index:20;border:6px solid #22c55e;background:#22c55e30;opacity:0;pointer-events:none}
+.flash.show{opacity:1}
+.notif{position:absolute;z-index:40;bottom:80px;left:50%;transform:translateX(-50%);display:none;max-width:92%;padding:10px 16px;border-radius:20px;text-align:center;font-size:12px;font-weight:900;background:#475569}
+.notif.ok{display:block;background:#15803d}.notif.err{display:block;background:#b91c1c}.notif.warn{display:block;background:#b45309}
+.bottom{position:absolute;z-index:30;left:9px;right:9px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.bbtn{height:49px;border:0;border-radius:11px;background:rgba(30,41,59,.96);color:#fff;font-size:9px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.bbtn.blue{background:#2563eb}.bbtn.amber{background:#a16207}.bbtn.red{background:#b91c1c}
+.count{font-size:10px;background:#0005;border-radius:10px;padding:2px 6px}
+.modal{position:fixed;inset:0;z-index:100;background:#000b;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:560px;max-height:88vh;background:#f8fafc;color:#0f172a;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sheet-head{background:#1e293b;color:#fff;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900}
+.close{border:0;border-radius:8px;padding:7px 10px;background:#475569;color:#fff;font-weight:900}
+.sheet-body{padding:12px;overflow:auto}
+.info{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;color:#334155}
+.field,.search,.area{width:100%;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;padding:10px;margin:0 0 10px;font-size:14px}
+.field,.search{height:40px}.area{min-height:140px;font-family:monospace}
+.label{display:block;font-size:10px;font-weight:900;color:#475569;margin:5px 0}
+.actions{display:flex;gap:7px;margin-bottom:10px}
+.action{flex:1;border:0;border-radius:8px;padding:10px;background:#e2e8f0;color:#0f172a;font-size:11px;font-weight:900}
+.action.blue{background:#2563eb;color:#fff}.action.green{background:#16a34a;color:#fff}.action.red{background:#dc2626;color:#fff}
+.list{display:flex;flex-direction:column;gap:7px}
+.item{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:10px}
+.item b{font-size:13px;overflow-wrap:anywhere}.meta{font-size:11px;color:#64748b;margin-top:4px;line-height:1.5}
+.empty{text-align:center;color:#94a3b8;padding:25px 10px;font-size:12px}
+#alertBatal{display:none;position:fixed;inset:0;z-index:200;background:#b91c1c;color:#fff;padding:24px;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+#alertBatal.show{display:flex}#alertBatal h2{font-size:34px}#alertBatal .resi{font-size:22px;font-weight:900;overflow-wrap:anywhere;margin-top:15px}
+#alertBatal button{margin-top:22px;padding:14px 18px;border:0;border-radius:10px;color:#b91c1c;font-weight:900}
+@media(max-width:380px){.header-title{font-size:13px}.hbtn{padding:6px;font-size:9px}.bbtn{font-size:8px}.bottom{gap:4px}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-title">SRF • SCANKIRIM <span id="pillNet" class="net">ONLINE</span></div>
+  <div class="header-actions">
+    <button id="btnInstall" class="hbtn" hidden>INSTALL</button>
+    <button id="btnCamera" class="hbtn red" disabled>KAMERA OFF</button>
+    <button id="btnFlash" class="hbtn" disabled>FLASH</button>
+    <button id="btnVoice" class="hbtn green">SUARA ON</button>
+    <button id="btnSettings" class="hbtn">ATUR</button>
+  </div>
+</header>
+<section class="stats">
+  <div class="stat">Dicetak<strong id="nPrint">0</strong></div>
+  <div class="stat">Keluar<strong id="nOut">0</strong></div>
+  <div class="stat bad">Batal<strong id="nCancel">0</strong></div>
+  <div class="stat warn">Belum<strong id="nPending">0</strong></div>
+</section>
+<div class="modebar">
+  <span class="mode-label">KELUAR • KE KURIR</span>
+  <input id="manual" class="manual" placeholder="Scan barcode / ketik resi lalu Enter" autocomplete="off">
+</div>
+<main class="scanner">
+  <div id="reader"></div>
+  <div id="overlay" class="overlay">KAMERA NONAKTIF<small id="overlayHint">Masukkan URL Apps Script Web App (/exec) pada menu ATUR.</small></div>
+  <div id="flashFx" class="flash"></div>
+  <div id="status" class="status warn"><div id="statusText" class="st-text">Isi URL Web App di menu ATUR.</div><div id="statusResi" class="st-resi"></div><div id="statusInfo" class="st-info"></div></div>
+  <div id="notif" class="notif"></div>
+  <div class="bottom">
+    <button id="btnSync" class="bbtn blue">SYNC</button>
+    <button class="bbtn" data-open="queueModal">ANTREAN <span id="qCount" class="count">0</span></button>
+    <button class="bbtn amber" data-open="pendingModal">BELUM <span id="pCount" class="count">0</span></button>
+    <button class="bbtn red" data-open="cancelModal">BATAL <span id="cCount" class="count">0</span></button>
+    <button class="bbtn" data-open="historyModal">RIWAYAT</button>
+  </div>
+</main>
+
+<div id="settingsModal" class="modal"><section class="sheet">
+  <header class="sheet-head">PENGATURAN SCANKIRIM <button class="close" data-close="settingsModal">TUTUP</button></header>
+  <div class="sheet-body">
+    <div class="info">Masukkan URL Web App Apps Script yang berakhiran <b>/exec</b>. Scanner hanya mengirim konfirmasi fisik paket keluar.</div>
+    <label class="label">URL APPS SCRIPT (/exec)</label><input id="url" class="field" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    <label class="label">KUNCI (jika backend menggunakan kunci)</label><input id="key" class="field" type="password">
+    <label class="label">NAMA PERANGKAT</label><input id="device" class="field" placeholder="HP-GUDANG">
+    <div class="actions"><button id="saveSettings" class="action blue">SIMPAN</button><button id="testConnection" class="action">TES KONEKSI</button></div>
+    <div id="settingsInfo" class="info">Belum dites.</div><div id="swInfo" class="info">Memeriksa dukungan offline...</div>
+  </div>
+</section></div>
+
+<div id="queueModal" class="modal"><section class="sheet">
+  <header class="sheet-head">ANTREAN SINKRONISASI <button class="close" data-close="queueModal">TUTUP</button></header>
+  <div class="sheet-body"><div class="actions"><button id="syncQueue" class="action green">SYNC SEKARANG</button></div><div id="queueList" class="list"></div></div>
+</section></div>
+<div id="pendingModal" class="modal"><section class="sheet">
+  <header class="sheet-head">DICETAK, BELUM SCAN KELUAR <button class="close" data-close="pendingModal">TUTUP</button></header>
+  <div class="sheet-body"><div id="pendingList" class="list"></div></div>
+</section></div>
+<div id="cancelModal" class="modal"><section class="sheet">
+  <header class="sheet-head">PAKET BATAL <button class="close" data-close="cancelModal">TUTUP</button></header>
+  <div class="sheet-body"><div id="cancelList" class="list"></div></div>
+</section></div>
+<div id="historyModal" class="modal"><section class="sheet">
+  <header class="sheet-head">RIWAYAT SCAN HARI INI <button class="close" data-close="historyModal">TUTUP</button></header>
+  <div class="sheet-body"><input id="historySearch" class="search" placeholder="Cari resi"><div class="actions"><button id="clearHistory" class="action red">HAPUS RIWAYAT DI HP</button></div><div id="historyList" class="list"></div></div>
+</section></div>
+<div id="massModal" class="modal"><section class="sheet">
+  <header class="sheet-head">INPUT RESI MASSAL • KELUAR <button class="close" data-close="massModal">TUTUP</button></header>
+  <div class="sheet-body"><div class="info">Tempel resi satu per baris. Setiap resi tetap divalidasi terhadap data Dicetak dari PAKET.</div><textarea id="massText" class="area" placeholder="Satu resi per baris"></textarea><div id="massCount" class="info">0 resi unik</div><div class="actions"><button id="massProcess" class="action blue">MASUKKAN KE ANTREAN</button></div><div id="massResult" class="info"></div></div>
+</section></div>
+<div id="alertBatal"><h2>PAKET BATAL</h2><div>JANGAN DIKIRIM. TARIK PAKETNYA.</div><div id="cancelResi" class="resi"></div><button id="cancelOk">MENGERTI</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="./logic.js"></script>
+</body>
+</html>
