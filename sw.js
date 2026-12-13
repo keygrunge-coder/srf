@@ -1,4 +1,4 @@
-const CACHE="srf-scankirim-rpd-v2";
+const CACHE="srf-scankirim-rpd-v3";
 const CORE=["./","./index.html","./logic.js","./manifest.json"];
 const QR_LIB="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
 self.addEventListener("install",event=>event.waitUntil((async()=>{
